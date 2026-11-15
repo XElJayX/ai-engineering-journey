@@ -57,6 +57,7 @@ One sheet per finished lesson, written so I can come back after weeks away and r
 | 24 | 10/08 DPO | Done 2026-11-09 (3/3) | Implicit reward β·log(π/π_ref); loss −log σ(r_w − r_l), ln 2 at step 0. GPT-2 concise > chatty: DPO lr 5e-7 13% → 21–30%, SimPO 53%, SFT on winners 100%. lr 5e-6: loss 0, winner −2.4, loser −100, collapse (0% concise); + SFT term → 99%. Pref accuracy was 100% on every run, so read generations. | [10-08](10-08-dpo.md) |
 | 25 | 11/09 Function Calling | Done 2026-11-10 (3/3) | Model proposes JSON; my code validates, runs, returns a `tool` message, loops to max_iters. Never raise (orphan tool_call_id). llama3.2: closed-book 0/10, strict 3/10, lenient 5/10 (string years), growth 0/5 (can't chain), vague 0/10 + 3 wrong numbers, 0 retries after errors, cap stopped a never-ready tool at 8. | [11-09](11-09-function-calling.md) |
 | 26 | 11/10 Evaluation & Testing | Done 2026-11-13 (3/3) | Fixed categorized suite → paired per-case diffs → bootstrap CI → REGRESSION / IMPROVED / NO_SIGNAL. llama3.2, v2 'only the final figure': subtraction 11 → 7/12, but 30-case gate NO_SIGNAL; 5 seeds at T=0.8 → REGRESSION. Graders vs 60 labels: exact 60, ROUGE-L 24, llama3.2 judge 49 (passed 11/24 wrong numbers); pairwise consistent 6/12. | [11-10](11-10-evaluation.md) |
+| 27 | 11/11 Caching, Rate Limiting & Cost | Done 2026-11-14 (3/3) | Bill = input-dominated, so cache the prefix: order prompts least → most volatile. Prefill 6,035 → 83 ms, $8.07 → $1.85 per 1K. Exact key = sha256 of the whole request (user-msg-only key hid the v2 regression: 29/30, 0 calls). Semantic cache needs a scope: near-misses (0.88–0.96) beat paraphrases (0.80–0.95); scope → 12/12 right, 0/36 wrong. Runaway hour $57.80 → $4.40 with bucket + breaker. Bill → 4.5%. | [11-11](11-11-caching-cost.md) |
 
 ## How it all connects
 
@@ -128,6 +129,10 @@ flowchart LR
     P --> AD
     Q --> AD
     AC --> AD
+    AE["11/11 Caching and cost<br/>prefix cache, scoped semantic cache, token bucket"] --> G
+    O --> AE
+    U --> AE
+    AD --> AE
 ```
 
 - **Cosine similarity** is how a vector database picks the "relevant" chunks.
