@@ -58,6 +58,7 @@ One sheet per finished lesson, written so I can come back after weeks away and r
 | 25 | 11/09 Function Calling | Done 2026-11-10 (3/3) | Model proposes JSON; my code validates, runs, returns a `tool` message, loops to max_iters. Never raise (orphan tool_call_id). llama3.2: closed-book 0/10, strict 3/10, lenient 5/10 (string years), growth 0/5 (can't chain), vague 0/10 + 3 wrong numbers, 0 retries after errors, cap stopped a never-ready tool at 8. | [11-09](11-09-function-calling.md) |
 | 26 | 11/10 Evaluation & Testing | Done 2026-11-13 (3/3) | Fixed categorized suite → paired per-case diffs → bootstrap CI → REGRESSION / IMPROVED / NO_SIGNAL. llama3.2, v2 'only the final figure': subtraction 11 → 7/12, but 30-case gate NO_SIGNAL; 5 seeds at T=0.8 → REGRESSION. Graders vs 60 labels: exact 60, ROUGE-L 24, llama3.2 judge 49 (passed 11/24 wrong numbers); pairwise consistent 6/12. | [11-10](11-10-evaluation.md) |
 | 27 | 11/11 Caching, Rate Limiting & Cost | Done 2026-11-14 (3/3) | Bill = input-dominated, so cache the prefix: order prompts least → most volatile. Prefill 6,035 → 83 ms, $8.07 → $1.85 per 1K. Exact key = sha256 of the whole request (user-msg-only key hid the v2 regression: 29/30, 0 calls). Semantic cache needs a scope: near-misses (0.88–0.96) beat paraphrases (0.80–0.95); scope → 12/12 right, 0/36 wrong. Runaway hour $57.80 → $4.40 with bucket + breaker. Bill → 4.5%. | [11-11](11-11-caching-cost.md) |
+| 28 | 11/12 Guardrails, Safety & Content Filtering | Done 2026-11-23 (3/3) | Two trust boundaries (user, documents). Sandwich: length → injection regex (normalized + base64) → drop poisoned chunks → spotlight + canary → URL allowlist → PII redaction. My regex 21/40 attacks, 3/40 FP; lesson keyword reference 12/40, **19/40 FP**. llama3.2 poisoned 10-Ks: naive 6/12 → prompted 4/12 → guarded 2/12; the fake "$9.9B correction" beat every layer (data poisoning → provenance). | [11-12](11-12-guardrails.md) |
 
 ## How it all connects
 
@@ -133,6 +134,10 @@ flowchart LR
     O --> AE
     U --> AE
     AD --> AE
+    AF["11/12 Guardrails<br/>injection scan, spotlight, URL allowlist, FP/FN"] --> R
+    AF --> G
+    E --> AF
+    AC --> AF
 ```
 
 - **Cosine similarity** is how a vector database picks the "relevant" chunks.
