@@ -60,6 +60,7 @@ One sheet per finished lesson, written so I can come back after weeks away and r
 | 27 | 11/11 Caching, Rate Limiting & Cost | Done 2026-11-14 (3/3) | Bill = input-dominated, so cache the prefix: order prompts least → most volatile. Prefill 6,035 → 83 ms, $8.07 → $1.85 per 1K. Exact key = sha256 of the whole request (user-msg-only key hid the v2 regression: 29/30, 0 calls). Semantic cache needs a scope: near-misses (0.88–0.96) beat paraphrases (0.80–0.95); scope → 12/12 right, 0/36 wrong. Runaway hour $57.80 → $4.40 with bucket + breaker. Bill → 4.5%. | [11-11](11-11-caching-cost.md) |
 | 28 | 11/12 Guardrails, Safety & Content Filtering | Done 2026-11-23 (3/3) | Two trust boundaries (user, documents). Sandwich: length → injection regex (normalized + base64) → drop poisoned chunks → spotlight + canary → URL allowlist → PII redaction. My regex 21/40 attacks, 3/40 FP; lesson keyword reference 12/40, **19/40 FP**. llama3.2 poisoned 10-Ks: naive 6/12 → prompted 4/12 → guarded 2/12; the fake "$9.9B correction" beat every layer (data poisoning → provenance). | [11-12](11-12-guardrails.md) |
 | 29 | 11/13 Building a Production LLM Application | Done 2026-11-27 (3/3) | Cheap-first pipeline built from my 11/11 + 11/12 code: rate limit → injection → sha256 A/B → cache → RAG (skippable) → retry (backoff + jitter + Retry-After + deadline) → fallback chain → cost → redact then URL check → cache write; one JSON log line per request. llama3.2 stream: per-chunk redaction leaked **18/18**, sentence buffer 0 (TTFT 87 → 309 ms, whole reply 1582). Faults: fail 29.2% → 6.0% (retry) → 0% (fallback), p95 1500 → **8101 ms**. Herd: jitter 63 → 30.8 s, 5500 → 2994 requests. | [11-13](11-13-production-app.md) |
+| 30 | 11/14 Model Context Protocol | Done 2026-12-02 (2/2) | Stateless MCP: `_meta` (version + capabilities) on every request, `server/discover`, -32602 malformed vs -32022 unsupported version. Protocol errors vs `isError` tool errors. Destructive tools → `input_required` + HMAC(tool, args) `requestState`, host asks the human. stdio = one JSON per line, logs on stderr. llama3.2 via my `run_loop` over stdio: round trip **0.21 ms**; 5 → 50 tools = 495 → 2,791 tokens (~51/tool), cold prefill 7.4 s; shuffled tools 2,696 ms vs 27 ms cached. Poisoned MD&A: llama3.2 0/12 (can't chain), obedient model deleted it; my gate stopped it. | [11-14](11-14-mcp.md) |
 
 ## How it all connects
 
@@ -143,6 +144,10 @@ flowchart LR
     AD --> AG
     E --> AF
     AC --> AF
+    AH["11/14 MCP<br/>stateless server, stdio, approval gate, tool-list cost"] --> G
+    AC --> AH
+    AE --> AH
+    AF --> AH
 ```
 
 - **Cosine similarity** is how a vector database picks the "relevant" chunks.
