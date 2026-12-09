@@ -61,6 +61,8 @@ One sheet per finished lesson, written so I can come back after weeks away and r
 | 28 | 11/12 Guardrails, Safety & Content Filtering | Done 2026-11-23 (3/3) | Two trust boundaries (user, documents). Sandwich: length → injection regex (normalized + base64) → drop poisoned chunks → spotlight + canary → URL allowlist → PII redaction. My regex 21/40 attacks, 3/40 FP; lesson keyword reference 12/40, **19/40 FP**. llama3.2 poisoned 10-Ks: naive 6/12 → prompted 4/12 → guarded 2/12; the fake "$9.9B correction" beat every layer (data poisoning → provenance). | [11-12](11-12-guardrails.md) |
 | 29 | 11/13 Building a Production LLM Application | Done 2026-11-27 (3/3) | Cheap-first pipeline built from my 11/11 + 11/12 code: rate limit → injection → sha256 A/B → cache → RAG (skippable) → retry (backoff + jitter + Retry-After + deadline) → fallback chain → cost → redact then URL check → cache write; one JSON log line per request. llama3.2 stream: per-chunk redaction leaked **18/18**, sentence buffer 0 (TTFT 87 → 309 ms, whole reply 1582). Faults: fail 29.2% → 6.0% (retry) → 0% (fallback), p95 1500 → **8101 ms**. Herd: jitter 63 → 30.8 s, 5500 → 2994 requests. | [11-13](11-13-production-app.md) |
 | 30 | 11/14 Model Context Protocol | Done 2026-12-02 (2/2) | Stateless MCP: `_meta` (version + capabilities) on every request, `server/discover`, -32602 malformed vs -32022 unsupported version. Protocol errors vs `isError` tool errors. Destructive tools → `input_required` + HMAC(tool, args) `requestState`, host asks the human. stdio = one JSON per line, logs on stderr. llama3.2 via my `run_loop` over stdio: round trip **0.21 ms**; 5 → 50 tools = 495 → 2,791 tokens (~51/tool), cold prefill 7.4 s; shuffled tools 2,696 ms vs 27 ms cached. Poisoned MD&A: llama3.2 0/12 (can't chain), obedient model deleted it; my gate stopped it. | [11-14](11-14-mcp.md) |
+| 31 | 11/15 Prompt Caching | Done 2026-12-06 (4/5) | Prefix match: the first changed token ends the cache, so order least → most volatile. Write 1.25× (5m) / 2× (1h), read 0.05× (Sonnet/Opus 5.5); pays back on the 2nd request. My cache model matched Ollama 15/15: timestamp at top ~16 s every request and **$153.78/day** (worse than no cache, $123.48); timestamp at the end **108 ms, $8.64/day**; shuffled chunks miss and pass the lint. `set()` order differs per process → `sorted`. | [11-15](11-15-prompt-caching.md) |
+| 32 | 11/16 Agent State Machines | Done 2026-12-08 (5/5) | Agent = graph: nodes return partial updates, reducers merge (`add_messages` appends; no reducer → **1** message), a checkpoint after every step under a `thread_id`. My runtime matched LangGraph on 14 scenarios (LangGraph: +`__start__` checkpoint). `interrupt_before` a risky node + resume from **another process** via a JSON checkpointer; double approve = no-op; un-iterated `stream()` runs nothing. After a deny llama3.2 said **"has been restarted"** with 0 restarts. | [11-16](11-16-agent-state-machines.md) |
 
 ## How it all connects
 
@@ -148,6 +150,15 @@ flowchart LR
     AC --> AH
     AE --> AH
     AF --> AH
+    AI["11/15 Prompt caching<br/>breakpoints, TTL, write/read price, prefix diff"] --> G
+    O --> AI
+    AE --> AI
+    W --> AI
+    AH --> AI
+    AJ["11/16 Agent state machines<br/>reducers, checkpoints, interrupt, resume, fork"] --> G
+    AC --> AJ
+    AH --> AJ
+    AF --> AJ
 ```
 
 - **Cosine similarity** is how a vector database picks the "relevant" chunks.
