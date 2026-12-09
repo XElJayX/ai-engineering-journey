@@ -63,6 +63,7 @@ One sheet per finished lesson, written so I can come back after weeks away and r
 | 30 | 11/14 Model Context Protocol | Done 2026-12-02 (2/2) | Stateless MCP: `_meta` (version + capabilities) on every request, `server/discover`, -32602 malformed vs -32022 unsupported version. Protocol errors vs `isError` tool errors. Destructive tools → `input_required` + HMAC(tool, args) `requestState`, host asks the human. stdio = one JSON per line, logs on stderr. llama3.2 via my `run_loop` over stdio: round trip **0.21 ms**; 5 → 50 tools = 495 → 2,791 tokens (~51/tool), cold prefill 7.4 s; shuffled tools 2,696 ms vs 27 ms cached. Poisoned MD&A: llama3.2 0/12 (can't chain), obedient model deleted it; my gate stopped it. | [11-14](11-14-mcp.md) |
 | 31 | 11/15 Prompt Caching | Done 2026-12-06 (4/5) | Prefix match: the first changed token ends the cache, so order least → most volatile. Write 1.25× (5m) / 2× (1h), read 0.05× (Sonnet/Opus 5.5); pays back on the 2nd request. My cache model matched Ollama 15/15: timestamp at top ~16 s every request and **$153.78/day** (worse than no cache, $123.48); timestamp at the end **108 ms, $8.64/day**; shuffled chunks miss and pass the lint. `set()` order differs per process → `sorted`. | [11-15](11-15-prompt-caching.md) |
 | 32 | 11/16 Agent State Machines | Done 2026-12-08 (5/5) | Agent = graph: nodes return partial updates, reducers merge (`add_messages` appends; no reducer → **1** message), a checkpoint after every step under a `thread_id`. My runtime matched LangGraph on 14 scenarios (LangGraph: +`__start__` checkpoint). `interrupt_before` a risky node + resume from **another process** via a JSON checkpointer; double approve = no-op; un-iterated `stream()` runs nothing. After a deny llama3.2 said **"has been restarted"** with 0 restarts. | [11-16](11-16-agent-state-machines.md) |
+| 33 | 11/17 Agent Framework Tradeoffs | Done 2026-12-09 (5/5) | Same loop, different costume: graph (LangGraph), org chart (CrewAI), chat (AutoGen), one agent box (Agno), or plain Python for ≤ 2 calls. Hard needs (resume, human interrupt, fan-out) beat shape. Who branches is the real choice: llama3.2 as manager vs my Python router on 24 SRE conversations = **16/24**, **0/12** approval bypasses but **0/6** END (re-asks after a done/denied restart), **162 tokens / 297 ms** vs 3 µs, **$10.87/day** routing on Sonnet 5.5. | [11-17](11-17-agent-framework-tradeoffs.md) |
 
 ## How it all connects
 
@@ -159,6 +160,9 @@ flowchart LR
     AC --> AJ
     AH --> AJ
     AF --> AJ
+    AK["11/17 Framework tradeoffs<br/>shape, who branches, explicit vs LLM routing"] --> G
+    AJ --> AK
+    AC --> AK
 ```
 
 - **Cosine similarity** is how a vector database picks the "relevant" chunks.
